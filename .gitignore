@@ -1,0 +1,28 @@
+node_modules
+dist
+.env
+.DS_Store
+# Backend Python environment
+backend/.venv/
+backend/.venv_broken/
+backend/__pycache__/
+backend/*.pyc
+backend/.pytest_cache/
+# Environment secrets
+.env
+.env.*
+!.env.example
+backend/.env
+backend/.env.*
+
+# Frontend dependencies and build
+node_modules/
+dist/
+build/
+
+# IDE and OS files
+.vscode/
+.DS_Store
+Thumbs.db
+# Generated ML model files
+/backend/models/*.joblib
