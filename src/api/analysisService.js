@@ -1,7 +1,14 @@
 
-// CyberMind AI - Analysis API Service
+// ============================================
+// CYBERMIND AI - ANALYSIS API SERVICE
+// Browser OCR + FastAPI ML Analysis
+// ============================================
 
 import { MOCK_RESULTS, MOCK_HISTORY } from "../data/mockData.js";
+
+// --------------------------------------------
+// API CONFIGURATION
+// --------------------------------------------
 
 const API_BASE_URL = (
   import.meta.env.VITE_API_BASE_URL || "http://127.0.0.1:8001"
@@ -10,9 +17,13 @@ const API_BASE_URL = (
 const USE_MOCK = import.meta.env.VITE_USE_MOCK === "true";
 
 const REQUEST_TIMEOUT_MS = 30000;
-const SCREENSHOT_TIMEOUT_MS = 60000;
 const HEALTH_TIMEOUT_MS = 5000;
 const MOCK_DELAY_MS = 1000;
+const MAX_IMAGE_SIZE = 5 * 1024 * 1024;
+
+// --------------------------------------------
+// CUSTOM API ERROR
+// --------------------------------------------
 
 class AnalysisApiError extends Error {
   constructor(message, status = 0) {
@@ -22,13 +33,19 @@ class AnalysisApiError extends Error {
   }
 }
 
+// --------------------------------------------
+// HELPER FUNCTIONS
+// --------------------------------------------
+
 function delay(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
 function validateMessage(message) {
   if (typeof message !== "string" || !message.trim()) {
-    throw new AnalysisApiError("Please enter a message to analyze.");
+    throw new AnalysisApiError(
+      "Please enter a message to analyze."
+    );
   }
 
   return message.trim();
@@ -56,6 +73,10 @@ async function readResponse(response) {
 
   return data;
 }
+
+// --------------------------------------------
+// MOCK ANALYSIS
+// --------------------------------------------
 
 function pickMockVerdict(message) {
   const text = message.toLowerCase();
@@ -88,9 +109,9 @@ async function analyzeMessageMock(message) {
   };
 }
 
-// -----------------------------
-// Backend health check
-// -----------------------------
+// ============================================
+// BACKEND HEALTH CHECK
+// ============================================
 
 export async function checkBackendHealth() {
   const controller = new AbortController();
@@ -101,10 +122,13 @@ export async function checkBackendHealth() {
   );
 
   try {
-    const response = await fetch(`${API_BASE_URL}/health`, {
-      method: "GET",
-      signal: controller.signal,
-    });
+    const response = await fetch(
+      `${API_BASE_URL}/health`,
+      {
+        method: "GET",
+        signal: controller.signal,
+      }
+    );
 
     const data = await readResponse(response);
 
@@ -114,21 +138,26 @@ export async function checkBackendHealth() {
       version: data?.version,
       service: data?.service,
     };
+
   } catch (error) {
-    console.error("Backend health check failed:", error);
+    console.error(
+      "[CyberMind] Backend health check failed:",
+      error
+    );
 
     return {
       online: false,
       error: error.message,
     };
+
   } finally {
     clearTimeout(timeoutId);
   }
 }
 
-// -----------------------------
-// Text message analysis
-// -----------------------------
+// ============================================
+// TEXT MESSAGE ANALYSIS
+// ============================================
 
 export async function analyzeMessage(message) {
   const cleanMessage = validateMessage(message);
@@ -145,7 +174,9 @@ export async function analyzeMessage(message) {
   );
 
   try {
-    console.log("[CyberMind] Sending text to backend...");
+    console.log(
+      "[CyberMind] Sending text to backend..."
+    );
 
     const response = await fetch(
       `${API_BASE_URL}/api/v1/analyze/text`,
@@ -175,21 +206,32 @@ export async function analyzeMessage(message) {
       );
     }
 
-    if (!result.verdict || result.risk_score === undefined) {
-      console.error("[CyberMind] Unexpected backend response:", result);
+    if (
+      !result.verdict ||
+      result.risk_score === undefined
+    ) {
+      console.error(
+        "[CyberMind] Unexpected backend response:",
+        result
+      );
 
       throw new AnalysisApiError(
         "The backend response is missing verdict or risk score."
       );
     }
 
-    console.log("[CyberMind] Analysis completed:", result);
+    console.log(
+      "[CyberMind] Analysis completed:",
+      result
+    );
 
     return {
       ...result,
-      analyzed_text: result.analyzed_text || cleanMessage,
+      analyzed_text:
+        result.analyzed_text || cleanMessage,
       _source: "backend",
     };
+
   } catch (error) {
     if (error instanceof AnalysisApiError) {
       throw error;
@@ -202,20 +244,24 @@ export async function analyzeMessage(message) {
       );
     }
 
-    console.error("[CyberMind] Text analysis failed:", error);
+    console.error(
+      "[CyberMind] Text analysis failed:",
+      error
+    );
 
     throw new AnalysisApiError(
       `Unable to communicate with the backend at ${API_BASE_URL}. ${error.message}`,
       0
     );
+
   } finally {
     clearTimeout(timeoutId);
   }
 }
 
-// -----------------------------
-// Demo history
-// -----------------------------
+// ============================================
+// DEMO HISTORY
+// ============================================
 
 export async function fetchHistory() {
   await delay(250);
@@ -226,13 +272,15 @@ export async function fetchHistory() {
   }));
 }
 
-// -----------------------------
-// Screenshot analysis
-// -----------------------------
+// ============================================
+// SCREENSHOT ANALYSIS - BROWSER OCR
+// ============================================
 
 export async function analyzeScreenshot(file) {
   if (!file) {
-    throw new AnalysisApiError("Please select a screenshot first.");
+    throw new AnalysisApiError(
+      "Please select a screenshot first."
+    );
   }
 
   if (USE_MOCK) {
@@ -241,56 +289,135 @@ export async function analyzeScreenshot(file) {
     );
   }
 
-  const controller = new AbortController();
+  // Validate image type.
+  if (
+    !file.type ||
+    !file.type.startsWith("image/")
+  ) {
+    throw new AnalysisApiError(
+      "Please upload a valid image file."
+    );
+  }
 
-  const timeoutId = setTimeout(
-    () => controller.abort(),
-    SCREENSHOT_TIMEOUT_MS
-  );
+  // Validate image size.
+  if (file.size > MAX_IMAGE_SIZE) {
+    throw new AnalysisApiError(
+      "Image must be 5 MB or smaller."
+    );
+  }
+
+  let worker = null;
+  let extractedText = "";
 
   try {
-    const formData = new FormData();
-    formData.append("file", file);
+    console.log(
+      "[CyberMind OCR] Starting browser-based OCR..."
+    );
 
-    const response = await fetch(
-      `${API_BASE_URL}/api/v1/analyze/screenshot`,
+    // Dynamically load Tesseract.js only when needed.
+    const { createWorker } = await import("tesseract.js");
+
+    // Create one English OCR worker.
+    worker = await createWorker(
+      "eng",
+      1,
       {
-        method: "POST",
-        body: formData,
-        signal: controller.signal,
+        logger: (message) => {
+          if (message.status) {
+            const progress = Number.isFinite(
+              message.progress
+            )
+              ? ` ${Math.round(message.progress * 100)}%`
+              : "";
+
+            console.log(
+              `[CyberMind OCR] ${message.status}${progress}`
+            );
+          }
+        },
       }
     );
 
-    const result = await readResponse(response);
+    console.log(
+      "[CyberMind OCR] Extracting screenshot text..."
+    );
 
-    return {
-      ...result,
-      _source: "backend",
-    };
+    // Recognize text directly from the uploaded File.
+    const { data } = await worker.recognize(file);
+
+    extractedText = String(
+      data?.text || ""
+    ).trim();
+
   } catch (error) {
-    if (error instanceof AnalysisApiError) {
-      throw error;
-    }
-
-    if (error.name === "AbortError") {
-      throw new AnalysisApiError(
-        "Screenshot analysis timed out. Try a smaller image."
-      );
-    }
-
-    console.error("[CyberMind] Screenshot analysis failed:", error);
+    console.error(
+      "[CyberMind OCR] Extraction failed:",
+      error
+    );
 
     throw new AnalysisApiError(
-      `Screenshot analysis failed: ${error.message}`
+      `Screenshot text extraction failed: ${
+        error?.message || "Unknown OCR error."
+      }`
     );
+
   } finally {
-    clearTimeout(timeoutId);
+    // Always release browser OCR resources.
+    if (worker) {
+      try {
+        await worker.terminate();
+
+        console.log(
+          "[CyberMind OCR] Worker terminated successfully."
+        );
+
+      } catch (error) {
+        console.warn(
+          "[CyberMind OCR] Worker cleanup warning:",
+          error
+        );
+      }
+    }
   }
+
+  // Check extracted text.
+  if (!extractedText) {
+    throw new AnalysisApiError(
+      "No readable text found in the screenshot. Please upload a clearer image."
+    );
+  }
+
+  if (extractedText.length > 10000) {
+    throw new AnalysisApiError(
+      "The screenshot contains too much text. Please upload an image with less text."
+    );
+  }
+
+  console.log(
+    "[CyberMind OCR] Extraction completed. Characters:",
+    extractedText.length
+  );
+
+  // Send extracted text to the existing FastAPI
+  // text-analysis endpoint.
+  const result = await analyzeMessage(extractedText);
+
+  // Return the usual analysis result along with OCR data.
+  return {
+    ...result,
+
+    analyzed_text: extractedText,
+    extracted_text: extractedText,
+
+    ocr_engine: "Tesseract.js (Browser)",
+
+    _source: "backend",
+  };
 }
 
-// -----------------------------
-// URL analysis - not implemented
-// -----------------------------
+// ============================================
+// URL ANALYSIS - NOT IMPLEMENTED
+// ============================================
 
 export async function analyzeUrl() {
   throw new AnalysisApiError(
