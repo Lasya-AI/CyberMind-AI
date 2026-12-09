@@ -8,7 +8,7 @@ export default function PageHeader({ eyebrow, title, description }) {
   return (
     <div className="mb-10 animate-fade-up">
       {eyebrow && (
-        <p className="mb-2.5 font-mono text-xs font-medium uppercase tracking-[0.2em] text-signal-bright">
+        <p className="mb-2.5 font-mono text-xs font-medium uppercase tracking-[0.2em] text-cyanx">
           {eyebrow}
         </p>
       )}

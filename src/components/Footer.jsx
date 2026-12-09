@@ -7,7 +7,7 @@ export default function Footer() {
     <footer className="border-t border-line/80 bg-[#060911]/80 backdrop-blur-md">
       <div className="container-page flex flex-col gap-6 py-10 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-center gap-2.5">
-          <span className="flex h-7 w-7 items-center justify-center rounded-lg border border-signal-bright/25 bg-gradient-to-br from-signal/20 to-cyber/20 text-signal-bright">
+          <span className="flex h-7 w-7 items-center justify-center rounded-lg border border-cyanx/30 bg-gradient-to-br from-cyanx/20 via-signal/20 to-cyber/20 text-cyanx">
             <ShieldHalf size={15} strokeWidth={2.2} aria-hidden="true" />
           </span>
           <span className="font-display text-sm font-semibold">

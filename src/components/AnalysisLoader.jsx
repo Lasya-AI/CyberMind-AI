@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { motion } from "framer-motion";
 import { Check, Loader2, ShieldHalf } from "lucide-react";
 
 const STAGES = [
@@ -35,15 +36,20 @@ export default function AnalysisLoader({ mode = "message" }) {
   }, [activeIndex, mode]);
 
   return (
-    <div className="glass-card relative overflow-hidden rounded-2xl border border-signal/30 p-7 sm:p-8">
+    <motion.div
+      initial={{ opacity: 0, scale: 0.98 }}
+      animate={{ opacity: 1, scale: 1 }}
+      transition={{ duration: 0.25 }}
+      className="glass-card relative overflow-hidden rounded-3xl border border-cyanx/30 p-7 sm:p-8"
+    >
       <div
-        className="pointer-events-none absolute -right-12 -top-12 h-40 w-40 rounded-full bg-gradient-to-br from-signal/20 to-cyber/20 blur-2xl"
+        className="pointer-events-none absolute -right-12 -top-12 h-44 w-44 rounded-full bg-gradient-to-br from-cyanx/20 via-signal/20 to-cyber/20 blur-2xl"
         aria-hidden="true"
       />
 
       <div className="relative flex items-center justify-between gap-4">
         <div className="flex items-center gap-3">
-          <span className="flex h-10 w-10 items-center justify-center rounded-xl border border-signal-bright/30 bg-gradient-to-br from-signal/20 to-cyber/20 text-signal-bright">
+          <span className="flex h-10 w-10 items-center justify-center rounded-xl border border-cyanx/35 bg-gradient-to-br from-cyanx/20 to-cyber/20 text-cyanx">
             <ShieldHalf size={19} aria-hidden="true" />
           </span>
           <div>
@@ -51,7 +57,7 @@ export default function AnalysisLoader({ mode = "message" }) {
               {mode === "screenshot" ? "Scanning Screenshot..." : "Analyzing Content..."}
             </p>
             <p className="text-xs text-ink-dim">
-              Waiting for live FastAPI analysis response
+              Awaiting live FastAPI analysis response
             </p>
           </div>
         </div>
@@ -64,7 +70,7 @@ export default function AnalysisLoader({ mode = "message" }) {
       {/* Smooth progress bar */}
       <div className="mt-5 h-2 w-full overflow-hidden rounded-full bg-panel-raised">
         <div
-          className="h-full rounded-full bg-gradient-to-r from-signal via-[#6366F1] to-cyber transition-all duration-300"
+          className="h-full rounded-full bg-gradient-to-r from-cyanx via-signal to-cyber transition-all duration-300"
           style={{ width: `${progress}%` }}
         />
       </div>
@@ -75,12 +81,18 @@ export default function AnalysisLoader({ mode = "message" }) {
           const isDone = index < activeIndex;
           const isActive = index === activeIndex;
           return (
-            <li key={stage.id} className="flex items-center gap-3 text-sm">
+            <motion.li
+              key={stage.id}
+              initial={{ opacity: 0.6, x: -4 }}
+              animate={{ opacity: isDone || isActive ? 1 : 0.55, x: 0 }}
+              transition={{ duration: 0.2 }}
+              className="flex items-center gap-3 text-sm"
+            >
               <span
                 className={[
                   "flex h-6 w-6 shrink-0 items-center justify-center rounded-full border transition-colors",
                   isDone && "border-safe/60 bg-safe/15 text-safe",
-                  isActive && "border-signal-bright bg-signal/15 text-signal-bright",
+                  isActive && "border-cyanx bg-cyanx/15 text-cyanx",
                   !isDone && !isActive && "border-line text-ink-faint",
                 ].join(" ")}
               >
@@ -95,14 +107,14 @@ export default function AnalysisLoader({ mode = "message" }) {
               <span className={isDone || isActive ? "font-medium text-ink" : "text-ink-faint"}>
                 {stage.label}
               </span>
-            </li>
+            </motion.li>
           );
         })}
       </ul>
 
       <p className="mt-6 border-t border-line/70 pt-4 text-[11px] text-ink-faint">
-        Visual progress indicator — final verdict and score appear only after the backend returns real results.
+        Visual loading progress — verdict and risk metrics appear only after the backend responds.
       </p>
-    </div>
+    </motion.div>
   );
 }

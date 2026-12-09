@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from "react";
+import { motion } from "framer-motion";
 import { Search, ArrowUpDown, ExternalLink } from "lucide-react";
 import RiskBadge from "./RiskBadge.jsx";
 import EmptyState from "./EmptyState.jsx";
@@ -50,7 +51,7 @@ export default function HistoryTable({ entries, onOpenEntry }) {
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             placeholder="Search by category or type..."
-            className="w-full rounded-xl border border-line bg-panel/80 py-2.5 pl-9 pr-3 text-sm text-ink placeholder:text-ink-faint focus:border-signal-bright outline-none transition-colors"
+            className="w-full rounded-xl border border-line bg-panel/80 py-2.5 pl-9 pr-3 text-sm text-ink placeholder:text-ink-faint focus:border-cyanx outline-none transition-colors"
           />
         </div>
 
@@ -63,7 +64,7 @@ export default function HistoryTable({ entries, onOpenEntry }) {
               className={[
                 "rounded-full border px-3 py-1.5 text-xs font-medium transition-colors",
                 riskFilter === filter.id
-                  ? "border-signal-bright/50 bg-signal/15 text-white"
+                  ? "border-cyanx/50 bg-cyanx/15 text-white"
                   : "border-line bg-panel/50 text-ink-dim hover:text-ink",
               ].join(" ")}
             >
@@ -131,7 +132,7 @@ export default function HistoryTable({ entries, onOpenEntry }) {
                           <button
                             type="button"
                             onClick={() => onOpenEntry(row)}
-                            className="inline-flex items-center gap-1 text-xs font-medium text-signal-bright hover:underline"
+                            className="inline-flex items-center gap-1 text-xs font-medium text-cyanx hover:underline"
                           >
                             Inspect
                             <ExternalLink size={12} aria-hidden="true" />
@@ -149,9 +150,12 @@ export default function HistoryTable({ entries, onOpenEntry }) {
 
           {/* Cards on mobile */}
           <div className="flex flex-col gap-3 sm:hidden">
-            {filtered.map((row) => (
-              <div
+            {filtered.map((row, idx) => (
+              <motion.div
                 key={row.id}
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.25, delay: idx * 0.04 }}
                 onClick={row.result && onOpenEntry ? () => onOpenEntry(row) : undefined}
                 className="glass-card rounded-xl border border-line p-4"
               >
@@ -163,7 +167,7 @@ export default function HistoryTable({ entries, onOpenEntry }) {
                   <span>{row.date} · {row.type} · {row._source === "backend" ? "Real" : "Demo"}</span>
                   <span className="font-mono tabular-nums text-ink-dim">{row.risk_score}/100</span>
                 </div>
-              </div>
+              </motion.div>
             ))}
           </div>
         </>
